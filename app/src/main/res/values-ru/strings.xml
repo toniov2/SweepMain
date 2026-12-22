@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SweepMaid</string>
+    <string name="accessibility_service_label">Автоочистка кэша SweepMaid</string>
+    <string name="accessibility_service_description">Дополнительный помощник для автоматического нажатия «Очистить кэш» в настройках приложений при запуске AppCleaner.</string>
+    <string name="all_tools_unlocked">Все функции открыты бесплатно</string>
+    <string name="nav_dashboard">Главная</string>
+    <string name="nav_cleaners">Очистка</string>
+    <string name="nav_apps">Приложения</string>
+    <string name="nav_analyzer">Анализ</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="scan_all">Сканировать всё</string>
+    <string name="clean_selected">Очистить выбранное</string>
+    <string name="scanning">Сканирование…</string>
+    <string name="cleaning">Очистка…</string>
+    <string name="corpse_finder">CorpseFinder</string>
+    <string name="corpse_finder_desc">Остатки и папки удалённых приложений</string>
+    <string name="system_cleaner">SystemCleaner</string>
+    <string name="system_cleaner_desc">Временные файлы, логи, пустые папки и мусор</string>
+    <string name="app_cleaner">AppCleaner</string>
+    <string name="app_cleaner_desc">Кэш приложений и автоочистка настроек</string>
+    <string name="deduplicator">Дубликаты</string>
+    <string name="deduplicator_desc">Точные копии файлов по SHA-256</string>
+    <string name="app_control">AppControl</string>
+    <string name="app_control_desc">Управление приложениями и экспорт APK</string>
+    <string name="storage_analyzer">Анализ памяти</string>
+    <string name="storage_analyzer_desc">Структура хранилища и проводник папок</string>
+</resources>

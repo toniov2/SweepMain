@@ -1,0 +1,6 @@
+{
+  "name": "SweepMaid",
+  "description": "Full-featured Android system cleaner, corpse finder, app cache cleaner, deduplicator, app manager, and storage analyzer with every tool unlocked.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

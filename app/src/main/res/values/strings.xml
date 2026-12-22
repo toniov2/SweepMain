@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SweepMaid</string>
+    <string name="accessibility_service_label">SweepMaid Cache Automation</string>
+    <string name="accessibility_service_description">Optional helper that automates tapping "Clear cache" inside System App Storage settings when you run AppCleaner.</string>
+    <string name="all_tools_unlocked">All tools unlocked • No paywalls</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_cleaners">Cleaners</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_analyzer">Analyzer</string>
+    <string name="nav_settings">Settings</string>
+    <string name="scan_all">Scan Device</string>
+    <string name="clean_selected">Clean Selected</string>
+    <string name="scanning">Scanning…</string>
+    <string name="cleaning">Cleaning…</string>
+    <string name="corpse_finder">CorpseFinder</string>
+    <string name="corpse_finder_desc">Orphaned folders left by uninstalled apps</string>
+    <string name="system_cleaner">SystemCleaner</string>
+    <string name="system_cleaner_desc">Temporary files, logs, empty folders &amp; clutter</string>
+    <string name="app_cleaner">AppCleaner</string>
+    <string name="app_cleaner_desc">App caches &amp; expandable storage breakdown</string>
+    <string name="deduplicator">Deduplicator</string>
+    <string name="deduplicator_desc">Exact duplicate files matched by SHA-256</string>
+    <string name="app_control">AppControl</string>
+    <string name="app_control_desc">Inspect, export APK, manage &amp; uninstall apps</string>
+    <string name="storage_analyzer">StorageAnalyzer</string>
+    <string name="storage_analyzer_desc">Visual storage breakdown &amp; folder explorer</string>
+</resources>
