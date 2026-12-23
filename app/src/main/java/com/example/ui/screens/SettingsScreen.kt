@@ -62,7 +62,6 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,6 +91,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.prefs.AcsSpeedProfile
@@ -100,6 +100,7 @@ import com.example.data.prefs.DuplicateKeepStrategy
 import com.example.data.prefs.OsAutomationProfile
 import com.example.data.prefs.ScanDepth
 import com.example.data.prefs.ThemeMode
+import com.example.i18n.AppStrings
 import com.example.i18n.LocalAppStrings
 import com.example.service.OsProfileResolver
 import com.example.ui.MainUiState
@@ -122,6 +123,7 @@ enum class SettingsSection {
     APP_CLEANER,
     DEDUP,
     SCHEDULER,
+    ABOUT,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -216,9 +218,9 @@ fun SettingsScreen(
             text = {
                 Text(
                     if (strings.isRussian) {
-                        "Версия 2.0 (Material 3 Expressive)\nВсе инструменты очистки, свайп-сессии фото, сжатие медиа, Shizuku, автоматизация кэша для AOSP / One UI / MIUI / HyperOS / ColorOS / EMUI и APK-экстрактор — полностью бесплатно."
+                        "Версия 1.1.0-beta (Material 3 Expressive)\nВсе инструменты очистки, свайп-сессии фото, сжатие медиа, Shizuku, автоматизация кэша для AOSP / One UI / MIUI / HyperOS / ColorOS / EMUI и APK-экстрактор — полностью бесплатно."
                     } else {
-                        "Version 2.0 (Material 3 Expressive)\nAll cleaners, photo swipe sessions, media compression, Shizuku, OEM cache automation (AOSP / One UI / MIUI / HyperOS / ColorOS / EMUI) and APK Extractor — 100% free."
+                        "Version 1.1.0-beta (Material 3 Expressive)\nAll cleaners, photo swipe sessions, media compression, Shizuku, OEM cache automation (AOSP / One UI / MIUI / HyperOS / ColorOS / EMUI) and APK Extractor — 100% free."
                     },
                 )
             },
@@ -412,695 +414,6 @@ fun SettingsScreen(
         }
     }
 
-    val hubContent: @Composable (Modifier) -> Unit = { listModifier ->
-        LazyColumn(
-            modifier = listModifier,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    SettingsMetricTile(
-                        title = strings.exclusionsTitle,
-                        count = state.exclusions.size.toString(),
-                        icon = Icons.Outlined.Block,
-                        onClick = { showExclusionsSheet = true },
-                        testTag = "settings_exclusions_card",
-                        modifier = Modifier.weight(1f),
-                    )
-                    SettingsMetricTile(
-                        title = strings.historyShort,
-                        count = state.cleanHistory.size.toString(),
-                        icon = Icons.Outlined.History,
-                        onClick = { showHistorySheet = true },
-                        testTag = "settings_history_card",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            item { ExpressiveSectionHeader(if (strings.isRussian) "Инструменты" else "Tools") }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    SettingsActionRow(
-                        title = strings.corpseTitle,
-                        subtitle = if (strings.isRussian) "Уровень риска и поиск остатков" else "Risk level & orphan scanning",
-                        icon = Icons.Outlined.FolderDelete,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        shape = expressiveGroupShape(0, 5),
-                        onClick = { onSectionChange(SettingsSection.CORPSE) },
-                        testTag = "settings_corpse_row",
-                    )
-                    SettingsActionRow(
-                        title = strings.systemTitle,
-                        subtitle = if (strings.isRussian) "Реклама, корзины, LOST.DIR, ОС-мусор, логи" else "Ads, trash, LOST.DIR, OS junk, logs",
-                        icon = Icons.Outlined.CleaningServices,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = expressiveGroupShape(1, 5),
-                        onClick = { onSectionChange(SettingsSection.SYSTEM) },
-                        testTag = "settings_system_row",
-                    )
-                    SettingsActionRow(
-                        title = strings.appCleanerTitle,
-                        subtitle = if (strings.isRussian) "Защита системы, скорость ACS, One UI / MIUI" else "System guard, ACS speed, One UI / MIUI",
-                        icon = Icons.Outlined.AutoDelete,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        shape = expressiveGroupShape(2, 5),
-                        onClick = { onSectionChange(SettingsSection.APP_CLEANER) },
-                        testTag = "settings_app_cleaner_row",
-                    )
-                    SettingsActionRow(
-                        title = strings.dedupTitle,
-                        subtitle = if (strings.isRussian) "SHA-256 + похожие фото (dHash), стратегия" else "SHA-256 + similar photos (dHash), strategy",
-                        icon = Icons.Outlined.ContentCopy,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        shape = expressiveGroupShape(3, 5),
-                        onClick = { onSectionChange(SettingsSection.DEDUP) },
-                        testTag = "settings_dedup_row",
-                    )
-                    SettingsActionRow(
-                        title = if (strings.isRussian) "Сжатие медиа" else "Media Compression",
-                        subtitle = if (strings.isRussian) "Уменьшение фото и видео (Media3) с EXIF" else "Shrink photos & videos (Media3) with EXIF",
-                        icon = Icons.Outlined.Compress,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = expressiveGroupShape(4, 5),
-                        onClick = onOpenMediaCompressor,
-                        testTag = "settings_compressor_row",
-                    )
-                }
-            }
-
-            item { ExpressiveSectionHeader(if (strings.isRussian) "Автоматизация и бэкап" else "Automation & Backup") }
-            item {
-                val schedulerStatus = if (state.preferences.schedulerEnabled) {
-                    if (strings.isRussian) "Вкл. • каждые ${state.preferences.schedulerIntervalHours} ч" else "Enabled • every ${state.preferences.schedulerIntervalHours}h"
-                } else {
-                    if (strings.isRussian) "Выключен • фоновая уборка по расписанию" else "Off • periodic WorkManager cleanup"
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    SettingsActionRow(
-                        title = if (strings.isRussian) "Планировщик автоочистки" else "Auto-Clean Scheduler",
-                        subtitle = schedulerStatus,
-                        icon = Icons.Outlined.Schedule,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        shape = expressiveGroupShape(0, 3),
-                        onClick = { onSectionChange(SettingsSection.SCHEDULER) },
-                        testTag = "settings_scheduler_row",
-                    )
-                    SettingsActionRow(
-                        title = if (strings.isRussian) "Экспорт настроек (JSON)" else "Export JSON Backup",
-                        subtitle = if (strings.isRussian) "Сохранить фильтры, исключения и параметры" else "Save filters, exclusions & preferences",
-                        icon = Icons.Outlined.CloudUpload,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        shape = expressiveGroupShape(1, 3),
-                        onClick = onExportBackup,
-                        testTag = "settings_export_backup_row",
-                    )
-                    SettingsActionRow(
-                        title = if (strings.isRussian) "Импорт настроек (JSON)" else "Import JSON Backup",
-                        subtitle = if (strings.isRussian) "Восстановить профиль из резервной копии" else "Restore preferences & filters from JSON",
-                        icon = Icons.Outlined.CloudDownload,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = expressiveGroupShape(2, 3),
-                        onClick = onImportBackup,
-                        testTag = "settings_import_backup_row",
-                    )
-                }
-            }
-
-            item { ExpressiveSectionHeader(if (strings.isRussian) "Устройство и оформление" else "Device & Appearance") }
-            item {
-                val resolvedOs = OsProfileResolver.resolve(state.preferences.osProfile)
-                val depthText = when (state.preferences.scanDepth) {
-                    ScanDepth.FAST -> if (strings.isRussian) "Быстрое" else "Fast"
-                    ScanDepth.STANDARD -> if (strings.isRussian) "Стандарт" else "Standard"
-                    ScanDepth.DEEP -> if (strings.isRussian) "Глубокое" else "Deep"
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    SettingsActionRow(
-                        title = if (strings.isRussian) "Общее и сканирование" else "General & Scanning",
-                        subtitle = if (strings.isRussian) {
-                            "Глубина: $depthText • ОС: ${osProfileLabel(state.preferences.osProfile, resolvedOs, true)}"
-                        } else {
-                            "Depth: $depthText • OS: ${osProfileLabel(state.preferences.osProfile, resolvedOs, false)}"
-                        },
-                        icon = Icons.Outlined.Tune,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        shape = expressiveGroupShape(0, 5),
-                        onClick = { onSectionChange(SettingsSection.GENERAL) },
-                        testTag = "settings_general_row",
-                    )
-                    SettingsActionRow(
-                        title = strings.setupTitle,
-                        subtitle = strings.setupBannerSubtitle,
-                        icon = Icons.Outlined.Security,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = expressiveGroupShape(1, 5),
-                        onClick = onOpenSetup,
-                        testTag = "settings_setup_card",
-                    )
-                    SettingsActionRow(
-                        title = strings.rerunSetupWizard,
-                        subtitle = if (strings.isRussian) "Повторная пошаговая настройка разрешений" else "Walk through setup wizard again",
-                        icon = Icons.Outlined.AutoAwesome,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        shape = expressiveGroupShape(2, 5),
-                        onClick = onRerunOnboarding,
-                        testTag = "settings_rerun_wizard_btn",
-                    )
-                    SettingsActionRow(
-                        title = if (strings.isRussian) "Сбросить настройки" else "Reset settings",
-                        subtitle = if (strings.isRussian) "Вернуть параметры к значениям по умолчанию" else "Restore default preferences",
-                        icon = Icons.Outlined.RestartAlt,
-                        containerColor = StatusCoral.copy(alpha = 0.16f),
-                        contentColor = StatusCoral,
-                        shape = expressiveGroupShape(3, 5),
-                        onClick = { showResetDialog = true },
-                        testTag = "settings_reset_row",
-                    )
-                    SettingsActionRow(
-                        title = if (strings.isRussian) "О программе SweepMaid" else "About SweepMaid",
-                        subtitle = "v2.0 • Material 3 Expressive • Pro Free",
-                        icon = Icons.Outlined.Info,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        shape = expressiveGroupShape(4, 5),
-                        onClick = { showAboutDialog = true },
-                        testTag = "settings_about_row",
-                    )
-                }
-            }
-        }
-    }
-
-    val sectionDetailContent: @Composable (SettingsSection, Boolean) -> Unit = { section, showBack ->
-        when (section) {
-            SettingsSection.HUB, SettingsSection.GENERAL -> SettingsSubPage(
-                title = if (strings.isRussian) "Общее и интерфейс" else "General & Interface",
-                showBack = showBack,
-                onBack = { onSectionChange(SettingsSection.HUB) },
-            ) {
-                Surface(shape = expressiveGroupShape(0, 3), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Outlined.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            Text(strings.themeMode, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
-                        }
-                        ExpressiveSegmentedPillRow(
-                            options = listOf(
-                                ThemeMode.SYSTEM to (if (strings.isRussian) "Система" else "System"),
-                                ThemeMode.DARK to (if (strings.isRussian) "Тёмная" else "Dark"),
-                                ThemeMode.LIGHT to (if (strings.isRussian) "Светлая" else "Light"),
-                            ),
-                            selected = state.preferences.themeMode,
-                            onSelect = onThemeModeChange,
-                        )
-                    }
-                }
-                SettingsSwitchRow(
-                    title = strings.dynamicColors,
-                    subtitle = if (strings.isRussian) "Палитра обоев системы Material You" else "Match wallpaper colors automatically",
-                    checked = state.preferences.dynamicColor,
-                    onCheckedChange = onDynamicColorChange,
-                    shape = expressiveGroupShape(1, 3),
-                )
-                Surface(shape = expressiveGroupShape(2, 3), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Outlined.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            Text(strings.languageLabel, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
-                        }
-                        ExpressiveSegmentedPillRow(
-                            options = listOf(
-                                AppLanguage.AUTO to "Auto",
-                                AppLanguage.RU to "Русский",
-                                AppLanguage.EN to "English",
-                            ),
-                            selected = state.preferences.language,
-                            onSelect = onLanguageChange,
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-                ExpressiveSectionHeader(if (strings.isRussian) "Глубина сканирования" else "Scan Depth")
-                Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = if (strings.isRussian) {
-                                "«Глубокое» тщательно проверяет вложенные папки, MediaStore и хэши дубликатов (дольше, но точнее)."
-                            } else {
-                                "Deep mode thoroughly inspects nested folders, MediaStore, and duplicate hashes (slower but more thorough)."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        ExpressiveSegmentedPillRow(
-                            options = listOf(
-                                ScanDepth.FAST to (if (strings.isRussian) "Быстро" else "Fast"),
-                                ScanDepth.STANDARD to (if (strings.isRussian) "Обычно" else "Standard"),
-                                ScanDepth.DEEP to (if (strings.isRussian) "Глубоко" else "Deep"),
-                            ),
-                            selected = state.preferences.scanDepth,
-                            onSelect = onScanDepthChange,
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-                ExpressiveSectionHeader(if (strings.isRussian) "Определение ОС (Автоматизация)" else "OS Detection (Automation)")
-                val resolvedOs = OsProfileResolver.resolve(state.preferences.osProfile)
-                Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            Column {
-                                Text(
-                                    text = if (strings.isRussian) "Оболочка для очистки кэша" else "Cache Cleaner ROM Profile",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                )
-                                Text(
-                                    text = if (strings.isRussian) {
-                                        "Активный профиль: ${resolvedOs.name}. Выберите вручную, если автоочистка ошибается на One UI или MIUI."
-                                    } else {
-                                        "Active profile: ${resolvedOs.name}. Override manually if automation struggles on One UI or MIUI."
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OsAutomationProfile.entries.forEach { profile ->
-                                item {
-                                    ExpressiveMorphChip(
-                                        selected = state.preferences.osProfile == profile,
-                                        label = when (profile) {
-                                            OsAutomationProfile.AUTO -> if (strings.isRussian) "Авто" else "Auto"
-                                            OsAutomationProfile.AOSP -> "Pixel / AOSP"
-                                            OsAutomationProfile.ONE_UI -> "One UI"
-                                            OsAutomationProfile.MIUI -> "MIUI / HyperOS"
-                                            OsAutomationProfile.COLOR_OS -> "ColorOS / Oxygen"
-                                            OsAutomationProfile.EMUI -> "EMUI / MagicOS"
-                                        },
-                                        onClick = { onOsProfileChange(profile) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-                ExpressiveSectionHeader(if (strings.isRussian) "Поведение приложения" else "App Behavior")
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Предпросмотр файлов" else "File Previews",
-                        subtitle = if (strings.isRussian) "Показывать эскизы фото и видео в инструментах" else "Show thumbnails across cleaners",
-                        checked = state.preferences.showFilePreviews,
-                        onCheckedChange = onShowFilePreviewsChange,
-                        shape = expressiveGroupShape(0, 7),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Режим одного нажатия" else "One-Tap Clean Mode",
-                        subtitle = if (strings.isRussian) "Запускать очистку сразу без лишних вопросов" else "Run scan + clean with fewer prompts",
-                        checked = state.preferences.oneTapCleanMode,
-                        onCheckedChange = onOneTapCleanChange,
-                        shape = expressiveGroupShape(1, 7),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Показывать сводку автоматически" else "Auto-Show Summary",
-                        subtitle = if (strings.isRussian) "Отображать итог после сканирования и очистки" else "Show result snackbar after actions",
-                        checked = state.preferences.autoShowSummary,
-                        onCheckedChange = onAutoShowSummaryChange,
-                        shape = expressiveGroupShape(2, 7),
-                    )
-                    SettingsSwitchRow(
-                        title = strings.confirmDeleteSetting,
-                        subtitle = if (strings.isRussian) "Запрашивать подтверждение перед удалением файлов" else "Confirm before deleting files",
-                        checked = state.preferences.confirmBeforeDelete,
-                        onCheckedChange = onConfirmDeleteChange,
-                        shape = expressiveGroupShape(3, 7),
-                    )
-                    SettingsSwitchRow(
-                        title = strings.preferShizukuSetting,
-                        subtitle = if (strings.isRussian) "Автоматически применять shell-привилегии при активном Shizuku / Sui" else "Use Shizuku / Sui shell automatically when running",
-                        checked = state.preferences.preferShizukuWhenAvailable,
-                        onCheckedChange = onPreferShizukuChange,
-                        shape = expressiveGroupShape(4, 7),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Предпочитать Root (su)" else "Prefer Root (su) Access",
-                        subtitle = if (state.permissionStatus.shizukuStatus.hasRootBinary) {
-                            if (strings.isRussian) "su найден (${state.permissionStatus.shizukuStatus.suPath ?: "su"}): использовать для очистки кэша и системных задач" else "su found (${state.permissionStatus.shizukuStatus.suPath ?: "su"}): prioritize for elevated operations"
-                        } else {
-                            if (strings.isRussian) "Использовать прямой su, если устройство получит Root-доступ" else "Use direct su shell automatically when rooted"
-                        },
-                        checked = state.preferences.preferRootWhenAvailable,
-                        onCheckedChange = onPreferRootChange,
-                        shape = expressiveGroupShape(5, 7),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Режим отладки" else "Debug Mode",
-                        subtitle = if (strings.isRussian) "Подробный журнал шагов автоматизации" else "Verbose logs for troubleshooting",
-                        checked = state.preferences.debugMode,
-                        onCheckedChange = onDebugModeChange,
-                        shape = expressiveGroupShape(6, 7),
-                    )
-                }
-            }
-
-            SettingsSection.CORPSE -> SettingsSubPage(
-                title = strings.corpseTitle,
-                showBack = showBack,
-                onBack = { onSectionChange(SettingsSection.HUB) },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Включать желаемые остатки" else "Include keep-worthy items",
-                        subtitle = if (strings.isRussian) "Фотографии и резервные копии удалённых приложений" else "User photos or backups left by uninstalled apps",
-                        checked = state.preferences.corpseIncludeKeepWorthy,
-                        onCheckedChange = onCorpseKeepWorthyChange,
-                        shape = expressiveGroupShape(0, 2),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Включать общие названия" else "Include common folder names",
-                        subtitle = if (strings.isRussian) "Например, «Notes» или «Backup», которые могут принадлежать разным ПО" else "Generic names that may belong to multiple apps",
-                        checked = state.preferences.corpseIncludeCommonNames,
-                        onCheckedChange = onCorpseCommonNamesChange,
-                        shape = expressiveGroupShape(1, 2),
-                    )
-                }
-            }
-
-            SettingsSection.SYSTEM -> SettingsSubPage(
-                title = strings.systemTitle,
-                showBack = showBack,
-                onBack = { onSectionChange(SettingsSection.HUB) },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    state.builtInFilters.forEachIndexed { idx, spec ->
-                        val enabled = spec.id in state.preferences.enabledBuiltInFilterIds
-                        SettingsSwitchRow(
-                            title = if (strings.isRussian) spec.titleRu else spec.titleEn,
-                            subtitle = if (strings.isRussian) spec.descRu else spec.descEn,
-                            checked = enabled,
-                            onCheckedChange = { onToggleBuiltInFilter(spec.id, it) },
-                            shape = expressiveGroupShape(idx, state.builtInFilters.size),
-                        )
-                    }
-                }
-            }
-
-            SettingsSection.APP_CLEANER -> SettingsSubPage(
-                title = strings.appCleanerTitle,
-                showBack = showBack,
-                onBack = { onSectionChange(SettingsSection.HUB) },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Защищать системные пакеты" else "Protect system packages",
-                        subtitle = if (strings.isRussian) "Пропускать критичные компоненты Android (SystemUI, Настройки, Google Services и др.)" else "Skip critical Android components that cannot or should not be cleaned",
-                        checked = state.preferences.protectSystemPackages,
-                        onCheckedChange = onProtectSystemPackagesChange,
-                        shape = expressiveGroupShape(0, 6),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Включать системные приложения" else "Include system apps",
-                        subtitle = if (strings.isRussian) "Добавлять безопасные системные пакеты в проверку кэша" else "Scan cache sizes of system packages",
-                        checked = state.preferences.includeSystemAppsInCleaner,
-                        onCheckedChange = onIncludeSysInCleanerChange,
-                        shape = expressiveGroupShape(1, 6),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Принудительная остановка перед очисткой" else "Force-stop before cleaning",
-                        subtitle = if (strings.isRussian) "Помогает очистить кэш на MIUI / One UI, но перезапустит фоновые сервисы" else "Helps clear locked caches on MIUI / One UI",
-                        checked = state.preferences.forceStopBeforeClean,
-                        onCheckedChange = onForceStopBeforeCleanChange,
-                        shape = expressiveGroupShape(2, 6),
-                    )
-                    SettingsSwitchRow(
-                        title = strings.showOverlaySetting,
-                        subtitle = if (strings.isRussian) "Плавающая капсула прогресса поверх системных настроек" else "Show progress pill over Settings during ACS",
-                        checked = state.preferences.showOverlayDuringAutomation,
-                        onCheckedChange = onShowOverlayChange,
-                        shape = expressiveGroupShape(3, 6),
-                    )
-                    Surface(shape = expressiveGroupShape(4, 6), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Outlined.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                Text(
-                                    if (strings.isRussian) "Скорость автоочистки (ACS)" else "ACS Automation Speed",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                )
-                            }
-                            ExpressiveSegmentedPillRow(
-                                options = listOf(
-                                    AcsSpeedProfile.FAST to (if (strings.isRussian) "Быстро" else "Fast"),
-                                    AcsSpeedProfile.BALANCED to (if (strings.isRussian) "Баланс" else "Balanced"),
-                                    AcsSpeedProfile.RELIABLE to (if (strings.isRussian) "Надёжно" else "Reliable"),
-                                ),
-                                selected = state.preferences.acsSpeedProfile,
-                                onSelect = onAcsSpeedProfileChange,
-                            )
-                        }
-                    }
-                    Surface(shape = expressiveGroupShape(5, 6), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    if (strings.isRussian) "Минимальный размер кэша" else "Minimum cache size",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                )
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                    Text(
-                                        "${state.preferences.minAppCacheKb} KB",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                            ExpressiveSlider(
-                                value = state.preferences.minAppCacheKb.toFloat(),
-                                onValueChange = { onMinAppCacheKbChange(it.toInt()) },
-                                valueRange = 0f..5120f,
-                            )
-                        }
-                    }
-                }
-            }
-
-            SettingsSection.DEDUP -> SettingsSubPage(
-                title = strings.dedupTitle,
-                showBack = showBack,
-                onBack = { onSectionChange(SettingsSection.HUB) },
-            ) {
-                val simEnabled = state.preferences.duplicateSimilarityMode
-                val totalCards = if (simEnabled) 7 else 6
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    Surface(shape = expressiveGroupShape(0, totalCards), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                if (strings.isRussian) "Стратегия выбора копий" else "Default Keep Strategy",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            )
-                            ExpressiveSegmentedPillRow(
-                                options = listOf(
-                                    DuplicateKeepStrategy.OLDEST to (if (strings.isRussian) "Старые" else "Oldest"),
-                                    DuplicateKeepStrategy.NEWEST to (if (strings.isRussian) "Новые" else "Newest"),
-                                    DuplicateKeepStrategy.SHORTEST_PATH to (if (strings.isRussian) "Короткий" else "Shortest"),
-                                ),
-                                selected = state.preferences.duplicateKeepStrategy,
-                                onSelect = onDuplicateKeepStrategyChange,
-                            )
-                        }
-                    }
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Похожие фото (dHash)" else "Similar Photos Mode (dHash)",
-                        subtitle = if (strings.isRussian) "Находить похожие снимки, серии кадров и пережатые копии по перцептивному хэшу" else "Find visually similar shots and bursts using 64-bit dHash",
-                        checked = simEnabled,
-                        onCheckedChange = onDuplicateSimilarityModeChange,
-                        shape = expressiveGroupShape(1, totalCards),
-                    )
-                    if (simEnabled) {
-                        Surface(shape = expressiveGroupShape(2, totalCards), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        if (strings.isRussian) "Порог различий (Hamming)" else "Similarity Threshold (Hamming)",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer) {
-                                        Text(
-                                            "≤ ${state.preferences.similarityThreshold} bit",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        )
-                                    }
-                                }
-                                ExpressiveSlider(
-                                    value = state.preferences.similarityThreshold.toFloat(),
-                                    onValueChange = { onSimilarityThresholdChange(it.toInt()) },
-                                    valueRange = 2f..16f,
-                                )
-                            }
-                        }
-                    }
-                    val offset = if (simEnabled) 1 else 0
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Глубокая проверка SHA-256" else "Deep SHA-256 verification",
-                        subtitle = if (strings.isRussian) "Полная побайтовая сверка файлов вместо только быстрого отпечатка" else "Verify full file contents with SHA-256 after partial hash match",
-                        checked = state.preferences.deepHashVerification,
-                        onCheckedChange = onDeepHashVerificationChange,
-                        shape = expressiveGroupShape(2 + offset, totalCards),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Разрешить функцию «Удалить всё»" else "Allow 'Delete All' copies",
-                        subtitle = if (strings.isRussian) "Показывать опцию удаления всех копий в группе без остатка" else "Allow deleting every copy in a duplicate cluster",
-                        checked = state.preferences.allowDeleteAllDuplicates,
-                        onCheckedChange = onAllowDeleteAllDupChange,
-                        shape = expressiveGroupShape(3 + offset, totalCards),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Пропускать скрытые файлы" else "Skip hidden files",
-                        subtitle = if (strings.isRussian) "Игнорировать файлы и папки, начинающиеся с точки (.)" else "Ignore dotfiles and dot-folders",
-                        checked = state.preferences.skipHiddenInDeduplicator,
-                        onCheckedChange = onSkipHiddenChange,
-                        shape = expressiveGroupShape(4 + offset, totalCards),
-                    )
-                    Surface(shape = expressiveGroupShape(5 + offset, totalCards), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(strings.minDupSizeLabel, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                    Text(
-                                        "${state.preferences.minDuplicateSizeKb} KB",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                            ExpressiveSlider(
-                                value = state.preferences.minDuplicateSizeKb.toFloat(),
-                                onValueChange = { onMinDupSizeChange(it.toInt()) },
-                                valueRange = 0f..1024f,
-                            )
-                        }
-                    }
-                }
-            }
-
-            SettingsSection.SCHEDULER -> SettingsSubPage(
-                title = if (strings.isRussian) "Планировщик автоочистки" else "Auto-Clean Scheduler",
-                showBack = showBack,
-                onBack = { onSectionChange(SettingsSection.HUB) },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Включить автоочистку в фоне" else "Enable Background Auto-Clean",
-                        subtitle = if (strings.isRussian) "WorkManager регулярно очищает мусор системы, остатки ПО и кэш (при Root/Shizuku)" else "WorkManager periodically cleans system junk, corpses, and caches (with Root/Shizuku)",
-                        checked = state.preferences.schedulerEnabled,
-                        onCheckedChange = onSchedulerEnabledChange,
-                        shape = expressiveGroupShape(0, 4),
-                    )
-                    Surface(shape = expressiveGroupShape(1, 4), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                if (strings.isRussian) "Интервал запуска" else "Repeat Interval",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            )
-                            ExpressiveSegmentedPillRow(
-                                options = listOf(
-                                    12 to (if (strings.isRussian) "12 ч" else "12h"),
-                                    24 to (if (strings.isRussian) "24 ч" else "24h"),
-                                    48 to (if (strings.isRussian) "48 ч" else "48h"),
-                                    72 to (if (strings.isRussian) "72 ч" else "72h"),
-                                ),
-                                selected = state.preferences.schedulerIntervalHours,
-                                onSelect = onSchedulerIntervalChange,
-                            )
-                        }
-                    }
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Только на зарядке" else "Require Charging",
-                        subtitle = if (strings.isRussian) "Экономит батарею — уборка выполняется при подключённом питании" else "Run scheduled clean only while device is charging",
-                        checked = state.preferences.schedulerRequiresCharging,
-                        onCheckedChange = onSchedulerChargingChange,
-                        shape = expressiveGroupShape(2, 4),
-                    )
-                    SettingsSwitchRow(
-                        title = if (strings.isRussian) "Уведомлять о результате" else "Show Completion Notification",
-                        subtitle = if (strings.isRussian) "Уведомление с объёмом освобождённой памяти" else "Post a summary notification when background clean finishes",
-                        checked = state.preferences.schedulerNotify,
-                        onCheckedChange = onSchedulerNotifyChange,
-                        shape = expressiveGroupShape(3, 4),
-                    )
-                }
-
-                Spacer(Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            text = if (strings.isRussian) "Последний фоновый запуск" else "Last Background Run",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        )
-                        Text(
-                            text = if (state.preferences.lastScheduledCleanAt > 0L) {
-                                val whenStr = Formatters.formatDate(state.preferences.lastScheduledCleanAt)
-                                val sizeStr = Formatters.formatBytes(state.preferences.lastScheduledBytesFreed)
-                                if (strings.isRussian) "$whenStr • освобождено $sizeStr" else "$whenStr • freed $sizeStr"
-                            } else {
-                                if (strings.isRussian) "Ещё не выполнялся" else "Not run yet"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        ExpressiveMorphButton(
-                            onClick = onRunScheduledNow,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                                .testTag("settings_scheduler_run_now"),
-                        ) {
-                            Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = if (strings.isRussian) "Запустить фоновую очистку сейчас" else "Run Scheduled Clean Now",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val isWide = maxWidth >= 840.dp
         if (isWide) {
@@ -1109,8 +422,19 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .widthIn(max = 1220.dp),
             ) {
-                hubContent(
-                    Modifier
+                HubContent(
+                    state = state,
+                    strings = strings,
+                    onSectionChange = onSectionChange,
+                    onOpenSetup = onOpenSetup,
+                    onRerunOnboarding = onRerunOnboarding,
+                    onOpenMediaCompressor = onOpenMediaCompressor,
+                    onExportBackup = onExportBackup,
+                    onImportBackup = onImportBackup,
+                    showExclusionsSheet = { showExclusionsSheet = true },
+                    showHistorySheet = { showHistorySheet = true },
+                    showResetDialog = { showResetDialog = true },
+                    modifier = Modifier
                         .width(370.dp)
                         .fillMaxHeight(),
                 )
@@ -1135,7 +459,45 @@ fun SettingsScreen(
                         .fillMaxHeight()
                         .clipToBounds(),
                 ) { section ->
-                    sectionDetailContent(section, false)
+                    SectionDetailContent(
+                        section = section,
+                        showBack = false,
+                        state = state,
+                        strings = strings,
+                        onSectionChange = onSectionChange,
+                        onThemeModeChange = onThemeModeChange,
+                        onDynamicColorChange = onDynamicColorChange,
+                        onLanguageChange = onLanguageChange,
+                        onOsProfileChange = onOsProfileChange,
+                        onScanDepthChange = onScanDepthChange,
+                        onAcsSpeedProfileChange = onAcsSpeedProfileChange,
+                        onShowFilePreviewsChange = onShowFilePreviewsChange,
+                        onOneTapCleanChange = onOneTapCleanChange,
+                        onAutoShowSummaryChange = onAutoShowSummaryChange,
+                        onConfirmDeleteChange = onConfirmDeleteChange,
+                        onPreferShizukuChange = onPreferShizukuChange,
+                        onPreferRootChange = onPreferRootChange,
+                        onDebugModeChange = onDebugModeChange,
+                        onCorpseKeepWorthyChange = onCorpseKeepWorthyChange,
+                        onCorpseCommonNamesChange = onCorpseCommonNamesChange,
+                        onIncludeSysInCleanerChange = onIncludeSysInCleanerChange,
+                        onProtectSystemPackagesChange = onProtectSystemPackagesChange,
+                        onForceStopBeforeCleanChange = onForceStopBeforeCleanChange,
+                        onMinAppCacheKbChange = onMinAppCacheKbChange,
+                        onSkipHiddenChange = onSkipHiddenChange,
+                        onMinDupSizeChange = onMinDupSizeChange,
+                        onDeepHashVerificationChange = onDeepHashVerificationChange,
+                        onDuplicateSimilarityModeChange = onDuplicateSimilarityModeChange,
+                        onSimilarityThresholdChange = onSimilarityThresholdChange,
+                        onAllowDeleteAllDupChange = onAllowDeleteAllDupChange,
+                        onDuplicateKeepStrategyChange = onDuplicateKeepStrategyChange,
+                        onSchedulerEnabledChange = onSchedulerEnabledChange,
+                        onSchedulerIntervalChange = onSchedulerIntervalChange,
+                        onSchedulerChargingChange = onSchedulerChargingChange,
+                        onSchedulerNotifyChange = onSchedulerNotifyChange,
+                        onRunScheduledNow = onRunScheduledNow,
+                        onToggleBuiltInFilter = onToggleBuiltInFilter,
+                    )
                 }
             }
         } else {
@@ -1155,9 +517,892 @@ fun SettingsScreen(
                     .clipToBounds(),
             ) { section ->
                 if (section == SettingsSection.HUB) {
-                    hubContent(Modifier.fillMaxSize())
+                    HubContent(
+                        state = state,
+                        strings = strings,
+                        onSectionChange = onSectionChange,
+                        onOpenSetup = onOpenSetup,
+                        onRerunOnboarding = onRerunOnboarding,
+                        onOpenMediaCompressor = onOpenMediaCompressor,
+                        onExportBackup = onExportBackup,
+                        onImportBackup = onImportBackup,
+                        showExclusionsSheet = { showExclusionsSheet = true },
+                        showHistorySheet = { showHistorySheet = true },
+                        showResetDialog = { showResetDialog = true },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else {
-                    sectionDetailContent(section, true)
+                    SectionDetailContent(
+                        section = section,
+                        showBack = true,
+                        state = state,
+                        strings = strings,
+                        onSectionChange = onSectionChange,
+                        onThemeModeChange = onThemeModeChange,
+                        onDynamicColorChange = onDynamicColorChange,
+                        onLanguageChange = onLanguageChange,
+                        onOsProfileChange = onOsProfileChange,
+                        onScanDepthChange = onScanDepthChange,
+                        onAcsSpeedProfileChange = onAcsSpeedProfileChange,
+                        onShowFilePreviewsChange = onShowFilePreviewsChange,
+                        onOneTapCleanChange = onOneTapCleanChange,
+                        onAutoShowSummaryChange = onAutoShowSummaryChange,
+                        onConfirmDeleteChange = onConfirmDeleteChange,
+                        onPreferShizukuChange = onPreferShizukuChange,
+                        onPreferRootChange = onPreferRootChange,
+                        onDebugModeChange = onDebugModeChange,
+                        onCorpseKeepWorthyChange = onCorpseKeepWorthyChange,
+                        onCorpseCommonNamesChange = onCorpseCommonNamesChange,
+                        onIncludeSysInCleanerChange = onIncludeSysInCleanerChange,
+                        onProtectSystemPackagesChange = onProtectSystemPackagesChange,
+                        onForceStopBeforeCleanChange = onForceStopBeforeCleanChange,
+                        onMinAppCacheKbChange = onMinAppCacheKbChange,
+                        onSkipHiddenChange = onSkipHiddenChange,
+                        onMinDupSizeChange = onMinDupSizeChange,
+                        onDeepHashVerificationChange = onDeepHashVerificationChange,
+                        onDuplicateSimilarityModeChange = onDuplicateSimilarityModeChange,
+                        onSimilarityThresholdChange = onSimilarityThresholdChange,
+                        onAllowDeleteAllDupChange = onAllowDeleteAllDupChange,
+                        onDuplicateKeepStrategyChange = onDuplicateKeepStrategyChange,
+                        onSchedulerEnabledChange = onSchedulerEnabledChange,
+                        onSchedulerIntervalChange = onSchedulerIntervalChange,
+                        onSchedulerChargingChange = onSchedulerChargingChange,
+                        onSchedulerNotifyChange = onSchedulerNotifyChange,
+                        onRunScheduledNow = onRunScheduledNow,
+                        onToggleBuiltInFilter = onToggleBuiltInFilter,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubContent(
+    state: MainUiState,
+    strings: AppStrings,
+    onSectionChange: (SettingsSection) -> Unit,
+    onOpenSetup: () -> Unit,
+    onRerunOnboarding: () -> Unit,
+    onOpenMediaCompressor: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    showExclusionsSheet: () -> Unit,
+    showHistorySheet: () -> Unit,
+    showResetDialog: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SettingsMetricTile(
+                    title = strings.exclusionsTitle,
+                    count = state.exclusions.size.toString(),
+                    icon = Icons.Outlined.Block,
+                    onClick = showExclusionsSheet,
+                    testTag = "settings_exclusions_card",
+                    modifier = Modifier.weight(1f),
+                )
+                SettingsMetricTile(
+                    title = strings.historyShort,
+                    count = state.cleanHistory.size.toString(),
+                    icon = Icons.Outlined.History,
+                    onClick = showHistorySheet,
+                    testTag = "settings_history_card",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        item { ExpressiveSectionHeader(if (strings.isRussian) "Инструменты" else "Tools") }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsActionRow(
+                    title = strings.corpseTitle,
+                    subtitle = if (strings.isRussian) "Уровень риска и поиск остатков" else "Risk level & orphan scanning",
+                    icon = Icons.Outlined.FolderDelete,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = expressiveGroupShape(0, 5),
+                    onClick = { onSectionChange(SettingsSection.CORPSE) },
+                    testTag = "settings_corpse_row",
+                )
+                SettingsActionRow(
+                    title = strings.systemTitle,
+                    subtitle = if (strings.isRussian) "Реклама, корзины, LOST.DIR, ОС-мусор, логи" else "Ads, trash, LOST.DIR, OS junk, logs",
+                    icon = Icons.Outlined.CleaningServices,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = expressiveGroupShape(1, 5),
+                    onClick = { onSectionChange(SettingsSection.SYSTEM) },
+                    testTag = "settings_system_row",
+                )
+                SettingsActionRow(
+                    title = strings.appCleanerTitle,
+                    subtitle = if (strings.isRussian) "Защита системы, скорость ACS, One UI / MIUI" else "System guard, ACS speed, One UI / MIUI",
+                    icon = Icons.Outlined.AutoDelete,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    shape = expressiveGroupShape(2, 5),
+                    onClick = { onSectionChange(SettingsSection.APP_CLEANER) },
+                    testTag = "settings_app_cleaner_row",
+                )
+                SettingsActionRow(
+                    title = strings.dedupTitle,
+                    subtitle = if (strings.isRussian) "SHA-256 + похожие фото (dHash), стратегия" else "SHA-256 + similar photos (dHash), strategy",
+                    icon = Icons.Outlined.ContentCopy,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = expressiveGroupShape(3, 5),
+                    onClick = { onSectionChange(SettingsSection.DEDUP) },
+                    testTag = "settings_dedup_row",
+                )
+                SettingsActionRow(
+                    title = if (strings.isRussian) "Сжатие медиа" else "Media Compression",
+                    subtitle = if (strings.isRussian) "Уменьшение фото и видео (Media3) с EXIF" else "Shrink photos & videos (Media3) with EXIF",
+                    icon = Icons.Outlined.Compress,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = expressiveGroupShape(4, 5),
+                    onClick = onOpenMediaCompressor,
+                    testTag = "settings_compressor_row",
+                )
+            }
+        }
+
+        item { ExpressiveSectionHeader(if (strings.isRussian) "Автоматизация и бэкап" else "Automation & Backup") }
+        item {
+            val schedulerStatus = if (state.preferences.schedulerEnabled) {
+                if (strings.isRussian) "Вкл. • каждые ${state.preferences.schedulerIntervalHours} ч" else "Enabled • every ${state.preferences.schedulerIntervalHours}h"
+            } else {
+                if (strings.isRussian) "Выключен • фоновая уборка по расписанию" else "Off • periodic WorkManager cleanup"
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsActionRow(
+                    title = if (strings.isRussian) "Планировщик автоочистки" else "Auto-Clean Scheduler",
+                    subtitle = schedulerStatus,
+                    icon = Icons.Outlined.Schedule,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    shape = expressiveGroupShape(0, 3),
+                    onClick = { onSectionChange(SettingsSection.SCHEDULER) },
+                    testTag = "settings_scheduler_row",
+                )
+                SettingsActionRow(
+                    title = if (strings.isRussian) "Экспорт настроек (JSON)" else "Export JSON Backup",
+                    subtitle = if (strings.isRussian) "Сохранить фильтры, исключения и параметры" else "Save filters, exclusions & preferences",
+                    icon = Icons.Outlined.CloudUpload,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = expressiveGroupShape(1, 3),
+                    onClick = onExportBackup,
+                    testTag = "settings_export_backup_row",
+                )
+                SettingsActionRow(
+                    title = if (strings.isRussian) "Импорт настроек (JSON)" else "Import JSON Backup",
+                    subtitle = if (strings.isRussian) "Восстановить профиль из резервной копии" else "Restore preferences & filters from JSON",
+                    icon = Icons.Outlined.CloudDownload,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = expressiveGroupShape(2, 3),
+                    onClick = onImportBackup,
+                    testTag = "settings_import_backup_row",
+                )
+            }
+        }
+
+        item { ExpressiveSectionHeader(if (strings.isRussian) "Устройство и оформление" else "Device & Appearance") }
+        item {
+            val resolvedOs = OsProfileResolver.resolve(state.preferences.osProfile)
+            val depthText = when (state.preferences.scanDepth) {
+                ScanDepth.FAST -> if (strings.isRussian) "Быстрое" else "Fast"
+                ScanDepth.STANDARD -> if (strings.isRussian) "Стандарт" else "Standard"
+                ScanDepth.DEEP -> if (strings.isRussian) "Глубокое" else "Deep"
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsActionRow(
+                    title = if (strings.isRussian) "Общее и сканирование" else "General & Scanning",
+                    subtitle = if (strings.isRussian) {
+                        "Глубина: $depthText • ОС: ${osProfileLabel(state.preferences.osProfile, resolvedOs, true)}"
+                    } else {
+                        "Depth: $depthText • OS: ${osProfileLabel(state.preferences.osProfile, resolvedOs, false)}"
+                    },
+                    icon = Icons.Outlined.Tune,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = expressiveGroupShape(0, 5),
+                    onClick = { onSectionChange(SettingsSection.GENERAL) },
+                    testTag = "settings_general_row",
+                )
+                SettingsActionRow(
+                    title = strings.setupTitle,
+                    subtitle = strings.setupBannerSubtitle,
+                    icon = Icons.Outlined.Security,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = expressiveGroupShape(1, 5),
+                    onClick = onOpenSetup,
+                    testTag = "settings_setup_card",
+                )
+                SettingsActionRow(
+                    title = strings.rerunSetupWizard,
+                    subtitle = if (strings.isRussian) "Повторная пошаговая настройка разрешений" else "Walk through setup wizard again",
+                    icon = Icons.Outlined.AutoAwesome,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    shape = expressiveGroupShape(2, 5),
+                    onClick = onRerunOnboarding,
+                    testTag = "settings_rerun_wizard_btn",
+                )
+                SettingsActionRow(
+                    title = if (strings.isRussian) "Сбросить настройки" else "Reset settings",
+                    subtitle = if (strings.isRussian) "Вернуть параметры к значениям по умолчанию" else "Restore default preferences",
+                    icon = Icons.Outlined.RestartAlt,
+                    containerColor = StatusCoral.copy(alpha = 0.16f),
+                    contentColor = StatusCoral,
+                    shape = expressiveGroupShape(3, 5),
+                    onClick = showResetDialog,
+                    testTag = "settings_reset_row",
+                )
+                SettingsActionRow(
+                    title = if (strings.isRussian) "О программе SweepMaid" else "About SweepMaid",
+                    subtitle = "v1.1.0-beta • Material 3 Expressive • Pro Free",
+                    icon = Icons.Outlined.Info,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    shape = expressiveGroupShape(4, 5),
+                    onClick = { onSectionChange(SettingsSection.ABOUT) },
+                    testTag = "settings_about_row",
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionDetailContent(
+    section: SettingsSection,
+    showBack: Boolean,
+    state: MainUiState,
+    strings: AppStrings,
+    onSectionChange: (SettingsSection) -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
+    onOsProfileChange: (OsAutomationProfile) -> Unit,
+    onScanDepthChange: (ScanDepth) -> Unit,
+    onAcsSpeedProfileChange: (AcsSpeedProfile) -> Unit,
+    onShowFilePreviewsChange: (Boolean) -> Unit,
+    onOneTapCleanChange: (Boolean) -> Unit,
+    onAutoShowSummaryChange: (Boolean) -> Unit,
+    onConfirmDeleteChange: (Boolean) -> Unit,
+    onPreferShizukuChange: (Boolean) -> Unit,
+    onPreferRootChange: (Boolean) -> Unit,
+    onDebugModeChange: (Boolean) -> Unit,
+    onCorpseKeepWorthyChange: (Boolean) -> Unit,
+    onCorpseCommonNamesChange: (Boolean) -> Unit,
+    onIncludeSysInCleanerChange: (Boolean) -> Unit,
+    onProtectSystemPackagesChange: (Boolean) -> Unit,
+    onForceStopBeforeCleanChange: (Boolean) -> Unit,
+    onMinAppCacheKbChange: (Int) -> Unit,
+    onSkipHiddenChange: (Boolean) -> Unit,
+    onMinDupSizeChange: (Int) -> Unit,
+    onDeepHashVerificationChange: (Boolean) -> Unit,
+    onDuplicateSimilarityModeChange: (Boolean) -> Unit,
+    onSimilarityThresholdChange: (Int) -> Unit,
+    onAllowDeleteAllDupChange: (Boolean) -> Unit,
+    onDuplicateKeepStrategyChange: (DuplicateKeepStrategy) -> Unit,
+    onSchedulerEnabledChange: (Boolean) -> Unit,
+    onSchedulerIntervalChange: (Int) -> Unit,
+    onSchedulerChargingChange: (Boolean) -> Unit,
+    onSchedulerNotifyChange: (Boolean) -> Unit,
+    onRunScheduledNow: () -> Unit,
+    onToggleBuiltInFilter: (String, Boolean) -> Unit,
+) {
+    when (section) {
+        SettingsSection.HUB, SettingsSection.GENERAL -> SettingsSubPage(
+            title = if (strings.isRussian) "Общее и интерфейс" else "General & Interface",
+            showBack = showBack,
+            onBack = { onSectionChange(SettingsSection.HUB) },
+        ) {
+            Surface(shape = expressiveGroupShape(0, 3), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Outlined.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Text(strings.themeMode, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+                    }
+                    ExpressiveSegmentedPillRow(
+                        options = listOf(
+                            ThemeMode.SYSTEM to (if (strings.isRussian) "Система" else "System"),
+                            ThemeMode.DARK to (if (strings.isRussian) "Тёмная" else "Dark"),
+                            ThemeMode.LIGHT to (if (strings.isRussian) "Светлая" else "Light"),
+                        ),
+                        selected = state.preferences.themeMode,
+                        onSelect = onThemeModeChange,
+                    )
+                }
+            }
+            SettingsSwitchRow(
+                title = strings.dynamicColors,
+                subtitle = if (strings.isRussian) "Палитра обоев системы Material You" else "Match wallpaper colors automatically",
+                checked = state.preferences.dynamicColor,
+                onCheckedChange = onDynamicColorChange,
+                shape = expressiveGroupShape(1, 3),
+            )
+            Surface(shape = expressiveGroupShape(2, 3), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Outlined.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Text(strings.languageLabel, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+                    }
+                    ExpressiveSegmentedPillRow(
+                        options = listOf(
+                            AppLanguage.AUTO to "Auto",
+                            AppLanguage.RU to "Русский",
+                            AppLanguage.EN to "English",
+                        ),
+                        selected = state.preferences.language,
+                        onSelect = onLanguageChange,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Глубина сканирования" else "Scan Depth")
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (strings.isRussian) {
+                            "«Глубокое» тщательно проверяет вложенные папки, MediaStore и хэши дубликатов (дольше, но точнее)."
+                        } else {
+                            "Deep mode thoroughly inspects nested folders, MediaStore, and duplicate hashes (slower but more thorough)."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ExpressiveSegmentedPillRow(
+                        options = listOf(
+                            ScanDepth.FAST to (if (strings.isRussian) "Быстро" else "Fast"),
+                            ScanDepth.STANDARD to (if (strings.isRussian) "Обычно" else "Standard"),
+                            ScanDepth.DEEP to (if (strings.isRussian) "Глубоко" else "Deep"),
+                        ),
+                        selected = state.preferences.scanDepth,
+                        onSelect = onScanDepthChange,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Определение ОС (Автоматизация)" else "OS Detection (Automation)")
+            val resolvedOs = OsProfileResolver.resolve(state.preferences.osProfile)
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Column {
+                            Text(
+                                text = if (strings.isRussian) "Оболочка для очистки кэша" else "Cache Cleaner ROM Profile",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            )
+                            Text(
+                                text = if (strings.isRussian) {
+                                    "Активный профиль: ${resolvedOs.name}. Выберите вручную, если автоочистка ошибается на One UI или MIUI."
+                                } else {
+                                    "Active profile: ${resolvedOs.name}. Override manually if automation struggles on One UI or MIUI."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OsAutomationProfile.entries.forEach { profile ->
+                            item {
+                                ExpressiveMorphChip(
+                                    selected = state.preferences.osProfile == profile,
+                                    label = when (profile) {
+                                        OsAutomationProfile.AUTO -> if (strings.isRussian) "Авто" else "Auto"
+                                        OsAutomationProfile.AOSP -> "Pixel / AOSP"
+                                        OsAutomationProfile.ONE_UI -> "One UI"
+                                        OsAutomationProfile.MIUI -> "MIUI / HyperOS"
+                                        OsAutomationProfile.COLOR_OS -> "ColorOS / Oxygen"
+                                        OsAutomationProfile.EMUI -> "EMUI / MagicOS"
+                                    },
+                                    onClick = { onOsProfileChange(profile) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Поведение приложения" else "App Behavior")
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Предпросмотр файлов" else "File Previews",
+                    subtitle = if (strings.isRussian) "Показывать эскизы фото и видео в инструментах" else "Show thumbnails across cleaners",
+                    checked = state.preferences.showFilePreviews,
+                    onCheckedChange = onShowFilePreviewsChange,
+                    shape = expressiveGroupShape(0, 7),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Режим одного нажатия" else "One-Tap Clean Mode",
+                    subtitle = if (strings.isRussian) "Запускать очистку сразу без лишних вопросов" else "Run scan + clean with fewer prompts",
+                    checked = state.preferences.oneTapCleanMode,
+                    onCheckedChange = onOneTapCleanChange,
+                    shape = expressiveGroupShape(1, 7),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Показывать сводку автоматически" else "Auto-Show Summary",
+                    subtitle = if (strings.isRussian) "Отображать итог после сканирования и очистки" else "Show result snackbar after actions",
+                    checked = state.preferences.autoShowSummary,
+                    onCheckedChange = onAutoShowSummaryChange,
+                    shape = expressiveGroupShape(2, 7),
+                )
+                SettingsSwitchRow(
+                    title = strings.confirmDeleteSetting,
+                    subtitle = if (strings.isRussian) "Запрашивать подтверждение перед удалением файлов" else "Confirm before deleting files",
+                    checked = state.preferences.confirmBeforeDelete,
+                    onCheckedChange = onConfirmDeleteChange,
+                    shape = expressiveGroupShape(3, 7),
+                )
+                SettingsSwitchRow(
+                    title = strings.preferShizukuSetting,
+                    subtitle = if (strings.isRussian) "Автоматически применять shell-привилегии при активном Shizuku / Sui" else "Use Shizuku / Sui shell automatically when running",
+                    checked = state.preferences.preferShizukuWhenAvailable,
+                    onCheckedChange = onPreferShizukuChange,
+                    shape = expressiveGroupShape(4, 7),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Предпочитать Root (su)" else "Prefer Root (su) Access",
+                    subtitle = if (state.permissionStatus.shizukuStatus.hasRootBinary) {
+                        if (strings.isRussian) "su найден (${state.permissionStatus.shizukuStatus.suPath ?: "su"}): использовать для очистки кэша и системных задач" else "su found (${state.permissionStatus.shizukuStatus.suPath ?: "su"}): prioritize for elevated operations"
+                    } else {
+                        if (strings.isRussian) "Использовать прямой su, если устройство получит Root-доступ" else "Use direct su shell automatically when rooted"
+                    },
+                    checked = state.preferences.preferRootWhenAvailable,
+                    onCheckedChange = onPreferRootChange,
+                    shape = expressiveGroupShape(5, 7),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Режим отладки" else "Debug Mode",
+                    subtitle = if (strings.isRussian) "Подробный журнал шагов автоматизации" else "Verbose logs for troubleshooting",
+                    checked = state.preferences.debugMode,
+                    onCheckedChange = onDebugModeChange,
+                    shape = expressiveGroupShape(6, 7),
+                )
+            }
+        }
+        SettingsSection.CORPSE -> SettingsSubPage(
+            title = strings.corpseTitle,
+            showBack = showBack,
+            onBack = { onSectionChange(SettingsSection.HUB) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Включать желаемые остатки" else "Include keep-worthy items",
+                    subtitle = if (strings.isRussian) "Фотографии и резервные копии удалённых приложений" else "User photos or backups left by uninstalled apps",
+                    checked = state.preferences.corpseIncludeKeepWorthy,
+                    onCheckedChange = onCorpseKeepWorthyChange,
+                    shape = expressiveGroupShape(0, 2),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Общие имена папок" else "Common folder names",
+                    subtitle = if (strings.isRussian) "Искать папки с общими именами в корне хранилища" else "Scan shared folder names in storage root",
+                    checked = state.preferences.corpseIncludeCommonNames,
+                    onCheckedChange = onCorpseCommonNamesChange,
+                    shape = expressiveGroupShape(1, 2),
+                )
+            }
+        }
+        SettingsSection.SYSTEM -> SettingsSubPage(
+            title = strings.systemTitle,
+            showBack = showBack,
+            onBack = { onSectionChange(SettingsSection.HUB) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Системные файлы и логи" else "System files & logs",
+                    subtitle = if (strings.isRussian) "Сканировать системные дампы, temp и анонимные логи" else "Include system dumps, temp files & crash logs",
+                    checked = state.preferences.includeSystemAppsInCleaner,
+                    onCheckedChange = onIncludeSysInCleanerChange,
+                    shape = expressiveGroupShape(0, 1),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Встроенные фильтры" else "Built-in Filters")
+            val filterEntries = state.preferences.enabledBuiltInFilterIds.toList().sorted()
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                filterEntries.forEachIndexed { idx, filterKey ->
+                    val isEnabled = state.preferences.enabledBuiltInFilterIds.contains(filterKey)
+                    SettingsSwitchRow(
+                        title = filterKey.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                        subtitle = if (strings.isRussian) "Включить фильтр $filterKey" else "Enable $filterKey filter",
+                        checked = isEnabled,
+                        onCheckedChange = { checked -> onToggleBuiltInFilter(filterKey, checked) },
+                        shape = expressiveGroupShape(idx, filterEntries.size.coerceAtLeast(1)),
+                    )
+                }
+            }
+        }
+        SettingsSection.APP_CLEANER -> SettingsSubPage(
+            title = strings.appCleanerTitle,
+            showBack = showBack,
+            onBack = { onSectionChange(SettingsSection.HUB) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Защита системных пакетов" else "Protect System Packages",
+                    subtitle = if (strings.isRussian) "Не позволять очищать кэш критических системных приложений" else "Prevent clearing critical system package caches",
+                    checked = state.preferences.protectSystemPackages,
+                    onCheckedChange = onProtectSystemPackagesChange,
+                    shape = expressiveGroupShape(0, 3),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Принудительная остановка" else "Force Stop Before Clean",
+                    subtitle = if (strings.isRussian) "Принудительно останавливать приложение перед очисткой кэша" else "Force stop apps via Shizuku / Root before clearing",
+                    checked = state.preferences.forceStopBeforeClean,
+                    onCheckedChange = onForceStopBeforeCleanChange,
+                    shape = expressiveGroupShape(1, 3),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Только скрытые файлы кэша" else "Skip Non-Hidden Cache",
+                    subtitle = if (strings.isRussian) "Очищать только подтверждённые кэш-директории" else "Target standard app cache directories strictly",
+                    checked = state.preferences.skipHiddenInDeduplicator,
+                    onCheckedChange = onSkipHiddenChange,
+                    shape = expressiveGroupShape(2, 3),
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Скорость автоматизации (ACS)" else "Automation Speed (ACS)")
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (strings.isRussian) {
+                            "Задержка между действиями Accessibility / Shizuku имитации нажатий в системных настройках."
+                        } else {
+                            "Delay between Accessibility / Shizuku click simulations in system settings."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ExpressiveSegmentedPillRow(
+                        options = listOf(
+                            AcsSpeedProfile.FAST to (if (strings.isRussian) "Быстро" else "Fast"),
+                            AcsSpeedProfile.BALANCED to (if (strings.isRussian) "Баланс" else "Balanced"),
+                            AcsSpeedProfile.RELIABLE to (if (strings.isRussian) "Плавный" else "Reliable"),
+                        ),
+                        selected = state.preferences.acsSpeedProfile,
+                        onSelect = onAcsSpeedProfileChange,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Минимальный кэш приложения" else "Min App Cache Size")
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val kb = state.preferences.minAppCacheKb
+                    val displayKbText = if (kb >= 1024) "${kb / 1024} MB" else "$kb KB"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (strings.isRussian) "Мин. размер для очистки" else "Min size threshold",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        )
+                        Text(
+                            text = displayKbText,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    var sliderVal by remember(kb) { mutableStateOf(kb.toFloat()) }
+                    Slider(
+                        value = sliderVal,
+                        onValueChange = { sliderVal = it },
+                        onValueChangeFinished = { onMinAppCacheKbChange(sliderVal.toInt()) },
+                        valueRange = 0f..10240f,
+                        steps = 20,
+                    )
+                }
+            }
+        }
+        SettingsSection.DEDUP -> SettingsSubPage(
+            title = strings.dedupTitle,
+            showBack = showBack,
+            onBack = { onSectionChange(SettingsSection.HUB) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Глубокая проверка SHA-256" else "Deep SHA-256 Verification",
+                    subtitle = if (strings.isRussian) "Побитовое сравнение SHA-256 для точного поиска дубликатов" else "Byte-level SHA-256 validation for duplicates",
+                    checked = state.preferences.deepHashVerification,
+                    onCheckedChange = onDeepHashVerificationChange,
+                    shape = expressiveGroupShape(0, 3),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Поиск похожих фото (dHash)" else "Similar Photos (dHash)",
+                    subtitle = if (strings.isRussian) "Группировать визуально похожие кадры и скриншоты" else "Group visually similar shots & screenshots",
+                    checked = state.preferences.duplicateSimilarityMode,
+                    onCheckedChange = onDuplicateSimilarityModeChange,
+                    shape = expressiveGroupShape(1, 3),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Разрешить удаление всех копий" else "Allow Delete All Copies",
+                    subtitle = if (strings.isRussian) "Не оставлять оригинал при выборе всех элементов в группе" else "Do not force keeping one copy per group",
+                    checked = state.preferences.allowDeleteAllDuplicates,
+                    onCheckedChange = onAllowDeleteAllDupChange,
+                    shape = expressiveGroupShape(2, 3),
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Стратегия сохранения" else "Keep Strategy")
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DuplicateKeepStrategy.entries.forEach { strat ->
+                        val label = when (strat) {
+                            DuplicateKeepStrategy.OLDEST -> if (strings.isRussian) "Сохранять самую старую копию" else "Keep oldest copy"
+                            DuplicateKeepStrategy.NEWEST -> if (strings.isRussian) "Сохранять самую новую копию" else "Keep newest copy"
+                            DuplicateKeepStrategy.SHORTEST_PATH -> if (strings.isRussian) "Сохранять по короткому пути" else "Keep shortest path"
+                        }
+                        ExpressiveMorphChip(
+                            selected = state.preferences.duplicateKeepStrategy == strat,
+                            label = label,
+                            onClick = { onDuplicateKeepStrategyChange(strat) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Минимальный размер дубликата" else "Min Duplicate Size")
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val minKb = state.preferences.minDuplicateSizeKb
+                    val sizeMb = minKb / 1024
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (strings.isRussian) "Мин. размер файла" else "Min file size",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        )
+                        Text(
+                            text = if (sizeMb >= 1) "$sizeMb MB" else "$minKb KB",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    var sizeSlider by remember(minKb) { mutableStateOf((minKb / 1024).toFloat()) }
+                    Slider(
+                        value = sizeSlider,
+                        onValueChange = { sizeSlider = it },
+                        onValueChangeFinished = { onMinDupSizeChange((sizeSlider.toInt() * 1024).coerceAtLeast(100)) },
+                        valueRange = 0f..50f,
+                        steps = 50,
+                    )
+                }
+            }
+        }
+        SettingsSection.SCHEDULER -> SettingsSubPage(
+            title = if (strings.isRussian) "Планировщик автоочистки" else "Auto-Clean Scheduler",
+            showBack = showBack,
+            onBack = { onSectionChange(SettingsSection.HUB) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Включить фоновый планировщик" else "Enable Periodic Scheduler",
+                    subtitle = if (strings.isRussian) "Автоматически очищать мусор и кэш в фоне через WorkManager" else "Run background cleaning tasks periodically via WorkManager",
+                    checked = state.preferences.schedulerEnabled,
+                    onCheckedChange = onSchedulerEnabledChange,
+                    shape = expressiveGroupShape(0, 4),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Только при зарядке" else "Charging Only",
+                    subtitle = if (strings.isRussian) "Запускать фоновую уборку только когда устройство заряжается" else "Run tasks only when connected to power",
+                    checked = state.preferences.schedulerRequiresCharging,
+                    onCheckedChange = onSchedulerChargingChange,
+                    shape = expressiveGroupShape(1, 4),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Интервал очистки (24 часа)" else "Daily Interval",
+                    subtitle = if (strings.isRussian) "Выполнять проверку раз в сутки" else "Execute automated maintenance once every 24 hours",
+                    checked = state.preferences.schedulerIntervalHours == 24,
+                    onCheckedChange = { onSchedulerIntervalChange(if (it) 24 else 12) },
+                    shape = expressiveGroupShape(2, 4),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Уведомлять о результате" else "Show Completion Notification",
+                    subtitle = if (strings.isRussian) "Уведомление с объёмом освобождённой памяти" else "Post a summary notification when background clean finishes",
+                    checked = state.preferences.schedulerNotify,
+                    onCheckedChange = onSchedulerNotifyChange,
+                    shape = expressiveGroupShape(3, 4),
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = if (strings.isRussian) "Последний фоновый запуск" else "Last Background Run",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    )
+                    Text(
+                        text = if (state.preferences.lastScheduledCleanAt > 0L) {
+                            val whenStr = Formatters.formatDate(state.preferences.lastScheduledCleanAt)
+                            val sizeStr = Formatters.formatBytes(state.preferences.lastScheduledBytesFreed)
+                            if (strings.isRussian) "$whenStr • освобождено $sizeStr" else "$whenStr • freed $sizeStr"
+                        } else {
+                            if (strings.isRussian) "Ещё не выполнялся" else "Not run yet"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ExpressiveMorphButton(
+                        onClick = onRunScheduledNow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("settings_scheduler_run_now"),
+                    ) {
+                        Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (strings.isRussian) "Запустить фоновую очистку сейчас" else "Run Scheduled Clean Now",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                }
+            }
+        }
+        SettingsSection.ABOUT -> SettingsSubPage(
+            title = if (strings.isRussian) "О программе SweepMaid" else "About SweepMaid",
+            showBack = showBack,
+            onBack = { onSectionChange(SettingsSection.HUB) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(72.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CleaningServices,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(36.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = "SweepMaid",
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                        ) {
+                            Text(
+                                text = "v1.1.0-beta (Build 2) • com.sweepmaid.app",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            )
+                        }
+                        Text(
+                            text = if (strings.isRussian) {
+                                "Профессиональный очиститель памяти, поисковик дубликатов, APK-экстрактор и менеджер приложений с интерфейсом Material 3 Expressive (Android 17)."
+                            } else {
+                                "Professional device cleaner, duplicate finder, APK extractor, and app manager built with Material 3 Expressive (Android 17 aesthetic)."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = if (strings.isRussian) "Что нового в версии 1.1.0-beta" else "What's New in v1.1.0-beta",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        val changelogItems = if (strings.isRussian) {
+                            listOf(
+                                "Полноэкранный блокирующий экран Material 3 Expressive с кнопкой «Отменить» при очистке кэша приложений.",
+                                "Улучшена автоочистка кэша (ACS) и поддержка OEM-профилей (One UI, MIUI/HyperOS, ColorOS, AOSP).",
+                                "Интегрирована автоматическая сборка релизных и отладочных APK через GitHub Actions CI/CD.",
+                                "Обновлены Room, Jetpack Compose Material 3 1.5.0-alpha15 Expressive API и устранены все предупреждения.",
+                                "Чистый идентификатор пакета приложения (com.sweepmaid.app) и обновленный раздел «О программе» в настройках.",
+                            )
+                        } else {
+                            listOf(
+                                "Full-screen Material 3 Expressive lock overlay with Cancel button during app cache cleaning operations.",
+                                "Enhanced Auto-Cache Clean (ACS) and robust multi-OEM automation profiles (One UI, MIUI, ColorOS, AOSP).",
+                                "Automated GitHub Actions CI pipeline for unit tests, lint checks, and Debug/Release APK builds.",
+                                "Upgraded Room persistence, Jetpack Compose Material 3 1.5.0-alpha15 Expressive APIs, and zero warnings.",
+                                "Clean application package ID (com.sweepmaid.app) and professional About & Changelog settings page.",
+                            )
+                        }
+                        changelogItems.forEach { item ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Text("•", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = item,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

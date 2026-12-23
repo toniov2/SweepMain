@@ -417,6 +417,7 @@ fun SweepMaidRoot(viewModel: MainViewModel) {
                                 SettingsSection.APP_CLEANER -> strings.appCleanerTitle
                                 SettingsSection.DEDUP -> strings.dedupTitle
                                 SettingsSection.SCHEDULER -> if (strings.isRussian) "Планировщик" else "Scheduler"
+                                SettingsSection.ABOUT -> if (strings.isRussian) "О программе" else "About"
                             }
                         }
                         val isBrand = currentDestination == AppNavDestination.DASHBOARD
