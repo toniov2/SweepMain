@@ -69,11 +69,12 @@ Unit & Robolectric coverage in `app/src/test/java/com/example/SweepMaidEnginesTe
 
 ---
 
-## GitHub Actions CI/CD & Automatic APK Builds
+## GitHub Actions CI/CD & Automatic Releases
 
-The workflow in `.github/workflows/android-ci.yml` automatically accepts Android SDK licenses, runs unit tests & Android Lint, and builds installable APKs on every push or pull request to `main` / `master`:
+The workflow in `.github/workflows/android-ci.yml` runs on **JDK 21**, automatically installs Android SDK 37, runs unit tests & Android Lint, and builds **installable Debug & Release APKs** on every push, pull request, tag, or manual trigger:
 
-1. **Debug APK**: Automatically decoded with the included `debug.keystore.base64` (or generated fallback) and uploaded as the `SweepMaid-APKs` artifact.
-2. **Signed Release APK (Optional)**: Add repository secrets **`KEYSTORE_BASE64`**, **`STORE_PASSWORD`**, and **`KEY_PASSWORD`** in **Settings → Secrets and variables → Actions** to automatically assemble a signed release APK alongside debug builds.
-3. **GitHub Releases**: Pushing a tag matching `v*` (e.g., `v1.0.0`) automatically publishes a GitHub Release with the built APKs attached.
-
+1. **No Secrets Required**: Both `SweepMaid-v<version>-debug.apk` and `SweepMaid-v<version>-release-beta.apk` are automatically signed with the included `debug.keystore.base64` (so future updates install cleanly over previous versions without signature errors) and uploaded as downloadable artifacts.
+2. **Custom Upload Key (Optional)**: Add repository secrets **`KEYSTORE_BASE64`**, **`STORE_PASSWORD`**, and **`KEY_PASSWORD`** in **Settings → Secrets and variables → Actions** to sign release APKs with your own Play Store / upload keystore (`alias: upload`).
+3. **One-Click GitHub Releases**:
+   - Push a tag matching `v*` (e.g., `v1.1.0-beta`), **OR**
+   - Go to **Actions → Android CI & APK Build → Run workflow**, enter a tag (e.g., `v1.1.0-beta`), and click **Run workflow** to automatically publish a GitHub Release with the APKs attached.

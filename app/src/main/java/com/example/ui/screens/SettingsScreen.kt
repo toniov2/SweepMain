@@ -70,12 +70,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -179,7 +179,6 @@ fun SettingsScreen(
     var showExclusionsSheet by remember { mutableStateOf(false) }
     var showHistorySheet by remember { mutableStateOf(false) }
     var showAddExclusionDialog by remember { mutableStateOf(false) }
-    var showAboutDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
 
     if (showResetDialog) {
@@ -206,26 +205,6 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) { Text(strings.cancel) }
-            },
-        )
-    }
-
-    if (showAboutDialog) {
-        AlertDialog(
-            onDismissRequest = { showAboutDialog = false },
-            icon = { Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("SweepMaid") },
-            text = {
-                Text(
-                    if (strings.isRussian) {
-                        "Версия 1.1.0-beta (Material 3 Expressive)\nВсе инструменты очистки, свайп-сессии фото, сжатие медиа, Shizuku, автоматизация кэша для AOSP / One UI / MIUI / HyperOS / ColorOS / EMUI и APK-экстрактор — полностью бесплатно."
-                    } else {
-                        "Version 1.1.0-beta (Material 3 Expressive)\nAll cleaners, photo swipe sessions, media compression, Shizuku, OEM cache automation (AOSP / One UI / MIUI / HyperOS / ColorOS / EMUI) and APK Extractor — 100% free."
-                    },
-                )
-            },
-            confirmButton = {
-                ExpressiveMorphButton(onClick = { showAboutDialog = false }) { Text("OK") }
             },
         )
     }
@@ -491,6 +470,7 @@ fun SettingsScreen(
                         onSimilarityThresholdChange = onSimilarityThresholdChange,
                         onAllowDeleteAllDupChange = onAllowDeleteAllDupChange,
                         onDuplicateKeepStrategyChange = onDuplicateKeepStrategyChange,
+                        onShowOverlayChange = onShowOverlayChange,
                         onSchedulerEnabledChange = onSchedulerEnabledChange,
                         onSchedulerIntervalChange = onSchedulerIntervalChange,
                         onSchedulerChargingChange = onSchedulerChargingChange,
@@ -564,6 +544,7 @@ fun SettingsScreen(
                         onSimilarityThresholdChange = onSimilarityThresholdChange,
                         onAllowDeleteAllDupChange = onAllowDeleteAllDupChange,
                         onDuplicateKeepStrategyChange = onDuplicateKeepStrategyChange,
+                        onShowOverlayChange = onShowOverlayChange,
                         onSchedulerEnabledChange = onSchedulerEnabledChange,
                         onSchedulerIntervalChange = onSchedulerIntervalChange,
                         onSchedulerChargingChange = onSchedulerChargingChange,
@@ -819,6 +800,7 @@ private fun SectionDetailContent(
     onSimilarityThresholdChange: (Int) -> Unit,
     onAllowDeleteAllDupChange: (Boolean) -> Unit,
     onDuplicateKeepStrategyChange: (DuplicateKeepStrategy) -> Unit,
+    onShowOverlayChange: (Boolean) -> Unit,
     onSchedulerEnabledChange: (Boolean) -> Unit,
     onSchedulerIntervalChange: (Int) -> Unit,
     onSchedulerChargingChange: (Boolean) -> Unit,
@@ -1039,16 +1021,16 @@ private fun SectionDetailContent(
             }
             Spacer(Modifier.height(6.dp))
             ExpressiveSectionHeader(if (strings.isRussian) "Встроенные фильтры" else "Built-in Filters")
-            val filterEntries = state.preferences.enabledBuiltInFilterIds.toList().sorted()
+            val filterSpecs = state.builtInFilters
             Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
-                filterEntries.forEachIndexed { idx, filterKey ->
-                    val isEnabled = state.preferences.enabledBuiltInFilterIds.contains(filterKey)
+                filterSpecs.forEachIndexed { idx, spec ->
+                    val isEnabled = spec.id in state.preferences.enabledBuiltInFilterIds
                     SettingsSwitchRow(
-                        title = filterKey.replace('_', ' ').replaceFirstChar { it.uppercase() },
-                        subtitle = if (strings.isRussian) "Включить фильтр $filterKey" else "Enable $filterKey filter",
+                        title = if (strings.isRussian) spec.titleRu else spec.titleEn,
+                        subtitle = if (strings.isRussian) spec.descRu else spec.descEn,
                         checked = isEnabled,
-                        onCheckedChange = { checked -> onToggleBuiltInFilter(filterKey, checked) },
-                        shape = expressiveGroupShape(idx, filterEntries.size.coerceAtLeast(1)),
+                        onCheckedChange = { checked -> onToggleBuiltInFilter(spec.id, checked) },
+                        shape = expressiveGroupShape(idx, filterSpecs.size.coerceAtLeast(1)),
                     )
                 }
             }
@@ -1074,10 +1056,10 @@ private fun SectionDetailContent(
                     shape = expressiveGroupShape(1, 3),
                 )
                 SettingsSwitchRow(
-                    title = if (strings.isRussian) "Только скрытые файлы кэша" else "Skip Non-Hidden Cache",
-                    subtitle = if (strings.isRussian) "Очищать только подтверждённые кэш-директории" else "Target standard app cache directories strictly",
-                    checked = state.preferences.skipHiddenInDeduplicator,
-                    onCheckedChange = onSkipHiddenChange,
+                    title = if (strings.isRussian) "Полноэкранный индикатор очистки" else "Show Cleaning Overlay",
+                    subtitle = if (strings.isRussian) "Блокирующий экран с прогрессом и кнопкой отмены во время ACS" else "Show progress lock overlay with Cancel during ACS",
+                    checked = state.preferences.showOverlayDuringAutomation,
+                    onCheckedChange = onShowOverlayChange,
                     shape = expressiveGroupShape(2, 3),
                 )
             }
@@ -1128,13 +1110,14 @@ private fun SectionDetailContent(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    var sliderVal by remember(kb) { mutableStateOf(kb.toFloat()) }
-                    Slider(
+                    var sliderVal by remember(kb) { mutableFloatStateOf(kb.toFloat()) }
+                    ExpressiveSlider(
                         value = sliderVal,
-                        onValueChange = { sliderVal = it },
-                        onValueChangeFinished = { onMinAppCacheKbChange(sliderVal.toInt()) },
+                        onValueChange = {
+                            sliderVal = it
+                            onMinAppCacheKbChange(it.toInt())
+                        },
                         valueRange = 0f..10240f,
-                        steps = 20,
                     )
                 }
             }
@@ -1150,22 +1133,62 @@ private fun SectionDetailContent(
                     subtitle = if (strings.isRussian) "Побитовое сравнение SHA-256 для точного поиска дубликатов" else "Byte-level SHA-256 validation for duplicates",
                     checked = state.preferences.deepHashVerification,
                     onCheckedChange = onDeepHashVerificationChange,
-                    shape = expressiveGroupShape(0, 3),
+                    shape = expressiveGroupShape(0, 4),
+                )
+                SettingsSwitchRow(
+                    title = if (strings.isRussian) "Пропускать скрытые папки" else "Skip Hidden Folders",
+                    subtitle = if (strings.isRussian) "Не сканировать каталоги, начинающиеся с точки" else "Skip dot-prefixed hidden directories",
+                    checked = state.preferences.skipHiddenInDeduplicator,
+                    onCheckedChange = onSkipHiddenChange,
+                    shape = expressiveGroupShape(1, 4),
                 )
                 SettingsSwitchRow(
                     title = if (strings.isRussian) "Поиск похожих фото (dHash)" else "Similar Photos (dHash)",
                     subtitle = if (strings.isRussian) "Группировать визуально похожие кадры и скриншоты" else "Group visually similar shots & screenshots",
                     checked = state.preferences.duplicateSimilarityMode,
                     onCheckedChange = onDuplicateSimilarityModeChange,
-                    shape = expressiveGroupShape(1, 3),
+                    shape = expressiveGroupShape(2, 4),
                 )
                 SettingsSwitchRow(
                     title = if (strings.isRussian) "Разрешить удаление всех копий" else "Allow Delete All Copies",
                     subtitle = if (strings.isRussian) "Не оставлять оригинал при выборе всех элементов в группе" else "Do not force keeping one copy per group",
                     checked = state.preferences.allowDeleteAllDuplicates,
                     onCheckedChange = onAllowDeleteAllDupChange,
-                    shape = expressiveGroupShape(2, 3),
+                    shape = expressiveGroupShape(3, 4),
                 )
+            }
+
+            if (state.preferences.duplicateSimilarityMode) {
+                Spacer(Modifier.height(6.dp))
+                Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val threshold = state.preferences.similarityThreshold
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = if (strings.isRussian) "Порог схожести (dHash)" else "Similarity threshold (dHash)",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            )
+                            Text(
+                                text = "$threshold",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        var threshSlider by remember(threshold) { mutableFloatStateOf(threshold.toFloat()) }
+                        ExpressiveSlider(
+                            value = threshSlider,
+                            onValueChange = {
+                                threshSlider = it
+                                onSimilarityThresholdChange(it.toInt())
+                            },
+                            valueRange = 0f..10f,
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(6.dp))
@@ -1209,13 +1232,14 @@ private fun SectionDetailContent(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    var sizeSlider by remember(minKb) { mutableStateOf((minKb / 1024).toFloat()) }
-                    Slider(
+                    var sizeSlider by remember(minKb) { mutableFloatStateOf((minKb / 1024).toFloat()) }
+                    ExpressiveSlider(
                         value = sizeSlider,
-                        onValueChange = { sizeSlider = it },
-                        onValueChangeFinished = { onMinDupSizeChange((sizeSlider.toInt() * 1024).coerceAtLeast(100)) },
+                        onValueChange = {
+                            sizeSlider = it
+                            onMinDupSizeChange((it.toInt() * 1024).coerceAtLeast(100))
+                        },
                         valueRange = 0f..50f,
-                        steps = 50,
                     )
                 }
             }
@@ -1231,29 +1255,39 @@ private fun SectionDetailContent(
                     subtitle = if (strings.isRussian) "Автоматически очищать мусор и кэш в фоне через WorkManager" else "Run background cleaning tasks periodically via WorkManager",
                     checked = state.preferences.schedulerEnabled,
                     onCheckedChange = onSchedulerEnabledChange,
-                    shape = expressiveGroupShape(0, 4),
+                    shape = expressiveGroupShape(0, 3),
                 )
                 SettingsSwitchRow(
                     title = if (strings.isRussian) "Только при зарядке" else "Charging Only",
                     subtitle = if (strings.isRussian) "Запускать фоновую уборку только когда устройство заряжается" else "Run tasks only when connected to power",
                     checked = state.preferences.schedulerRequiresCharging,
                     onCheckedChange = onSchedulerChargingChange,
-                    shape = expressiveGroupShape(1, 4),
-                )
-                SettingsSwitchRow(
-                    title = if (strings.isRussian) "Интервал очистки (24 часа)" else "Daily Interval",
-                    subtitle = if (strings.isRussian) "Выполнять проверку раз в сутки" else "Execute automated maintenance once every 24 hours",
-                    checked = state.preferences.schedulerIntervalHours == 24,
-                    onCheckedChange = { onSchedulerIntervalChange(if (it) 24 else 12) },
-                    shape = expressiveGroupShape(2, 4),
+                    shape = expressiveGroupShape(1, 3),
                 )
                 SettingsSwitchRow(
                     title = if (strings.isRussian) "Уведомлять о результате" else "Show Completion Notification",
                     subtitle = if (strings.isRussian) "Уведомление с объёмом освобождённой памяти" else "Post a summary notification when background clean finishes",
                     checked = state.preferences.schedulerNotify,
                     onCheckedChange = onSchedulerNotifyChange,
-                    shape = expressiveGroupShape(3, 4),
+                    shape = expressiveGroupShape(2, 3),
                 )
+            }
+
+            Spacer(Modifier.height(6.dp))
+            ExpressiveSectionHeader(if (strings.isRussian) "Интервал автоочистки" else "Cleanup Interval")
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ExpressiveSegmentedPillRow(
+                        options = listOf(
+                            12 to (if (strings.isRussian) "12 ч" else "12h"),
+                            24 to (if (strings.isRussian) "24 ч" else "24h"),
+                            72 to (if (strings.isRussian) "3 дн" else "3d"),
+                            168 to (if (strings.isRussian) "7 дн" else "7d"),
+                        ),
+                        selected = state.preferences.schedulerIntervalHours,
+                        onSelect = onSchedulerIntervalChange,
+                    )
+                }
             }
 
             Spacer(Modifier.height(6.dp))
